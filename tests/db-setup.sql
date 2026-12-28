@@ -9,3 +9,5 @@ create function auth.uid() returns uuid language sql stable as $$
 $$;
 grant usage on schema auth,public to anon,authenticated;
 grant execute on function auth.uid() to anon,authenticated;
+-- Supabase projects can explicitly grant new public functions to both API roles.
+alter default privileges in schema public grant execute on functions to anon,authenticated;

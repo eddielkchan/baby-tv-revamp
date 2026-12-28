@@ -40,7 +40,7 @@ create function public.is_household_parent(target integer) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists(select 1 from public.household_members m where m.household_id=target and m.user_id=auth.uid());
 $$;
-revoke all on function public.is_household_parent(integer) from public;
+revoke all on function public.is_household_parent(integer) from public, anon;
 grant execute on function public.is_household_parent(integer) to authenticated;
 
 drop policy anyone_read_household on public.household;
@@ -99,7 +99,7 @@ begin
     where id=target;
   return current_version+1;
 end $$;
-revoke all on function public.save_shared_v2(bigint,jsonb,jsonb,integer) from public;
+revoke all on function public.save_shared_v2(bigint,jsonb,jsonb,integer) from public, anon;
 grant execute on function public.save_shared_v2(bigint,jsonb,jsonb,integer) to authenticated;
 
 create function public.restore_shared_v2(expected_version bigint, target integer default 1) returns bigint
@@ -111,6 +111,6 @@ begin
   if previous is null then raise exception 'No previous revision'; end if;
   return public.save_shared_v2(expected_version,previous->'videos',previous->'house',target);
 end $$;
-revoke all on function public.restore_shared_v2(bigint,integer) from public;
+revoke all on function public.restore_shared_v2(bigint,integer) from public, anon;
 grant execute on function public.restore_shared_v2(bigint,integer) to authenticated;
 commit;

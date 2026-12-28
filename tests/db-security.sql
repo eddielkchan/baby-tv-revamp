@@ -8,6 +8,7 @@ do $$ begin
   if public.read_shared_v2(1)->'videos'->0->>'name' is distinct from 'Original' then raise exception 'Anonymous household 1 read failed'; end if;
   if public.read_shared_v2(2) is not null then raise exception 'Anonymous private household exposure'; end if;
   if (select count(*) from public.videos)<>1 then raise exception 'Anonymous video scope failed'; end if;
+  if has_function_privilege(current_user,'public.save_shared_v2(bigint,jsonb,jsonb,integer)','execute') or has_function_privilege(current_user,'public.restore_shared_v2(bigint,integer)','execute') then raise exception 'Anonymous RPC execution granted'; end if;
   begin
     perform public.save_shared_v2(0,'[]','{}');
     raise exception 'Anonymous write was allowed';
