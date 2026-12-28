@@ -32,7 +32,7 @@
 
 1. 在 Supabase Dashboard 確認專案，先備份 `household`、`videos` 及原 schema，妥善私下保存。
 2. 在 Authentication → Users 核對家長帳戶 UUID，關閉公開註冊。不要把帳戶 UUID 或登入資料推到 public GitHub。
-3. 用 SQL Editor 開啟 `supabase/upgrade-v2.sql`，把全零 UUID 換成已核對的家長 UUID。原片單保持不變；遷移增加 membership、版本、歷史及 RPC，收回舊版直接寫入權限。未替換 UUID 會故意失敗，整個遷移在 transaction 執行。
+3. 用 SQL Editor 開啟 `supabase/upgrade-v2.sql`，只替換 `declare parent_id uuid := ...` 該行的全零 UUID，保留下面的全零 UUID 檢查。原片單保持不變；遷移增加 membership、版本、歷史及 RPC，收回舊版直接寫入權限。未替換 UUID 會故意失敗，整個遷移在 transaction 執行。
 4. 先於測試專案確認匿名可讀 household 1、匿名及非成員不能寫、家長可寫、舊版本回覆 409、恢復上一版成功。正式專案執行後才合併前端新版。
 5. 第二位家長需管理員明確加入 `household_members`；不開放任意 authenticated 使用者寫入。
 
@@ -57,7 +57,7 @@ npx playwright install chromium
 npx playwright test
 ```
 
-GitHub Actions 執行 Node 與 Playwright 測試。實際 YouTube 播放及 Supabase 端對端測試須獨立驗證。
+GitHub Actions 執行 Node、Playwright，以及獨立 PostgreSQL 16 容器中的遷移、權限、衝突和還原測試。PostgreSQL 使用模擬 Auth 角色，不是正式 Supabase。實際 YouTube 播放及 Supabase 端對端測試須獨立驗證。
 
 Safari / Android / Chrome / Edge 使用加入主畫面或安裝 App。PWA 快取介面和片單，但 YouTube 仍須連線。更新等待舊頁面關閉才啟用。
 
