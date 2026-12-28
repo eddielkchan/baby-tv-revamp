@@ -11,6 +11,7 @@ jobs:
         with:
           node-version: '24'
       - run: node --test tests/core.test.cjs
+      - run: node --test tests/channel-sync.test.mjs
       - run: npm install --no-save @playwright/test@1.56.1
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test

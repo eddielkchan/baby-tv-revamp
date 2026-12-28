@@ -1,0 +1,36 @@
+name: YouTube channel sync
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 9 * * *'
+
+permissions:
+  contents: read
+concurrency:
+  group: baby-tv-channel-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Fetch official channel metadata
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: node scripts/sync-channels.mjs "$RUNNER_TEMP/channel-sync.json"
+      - name: Append eligible new videos to Supabase
+        env:
+          BTV_SYNC_DB_URL: ${{ secrets.BTV_SYNC_DB_URL }}
+          PGSSLMODE: require
+          PGCONNECT_TIMEOUT: '15'
+        run: |
+          set -euo pipefail
+          test -n "$BTV_SYNC_DB_URL" || { echo 'Missing BTV_SYNC_DB_URL secret'; exit 1; }
+          psql "$BTV_SYNC_DB_URL" -X -v ON_ERROR_STOP=1 -v feed="$(cat "$RUNNER_TEMP/channel-sync.json")" <<'SQL'
+          select btv_sync.append_new(:'feed'::jsonb);
+          SQL
