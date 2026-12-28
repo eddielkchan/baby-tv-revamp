@@ -1,0 +1,1 @@
+module.exports={testDir:'./tests',testMatch:'**/*.spec.cjs',use:{baseURL:'http://127.0.0.1:4173'},webServer:{command:'node tests/server.cjs',url:'http://127.0.0.1:4173',reuseExistingServer:!process.env.CI}};

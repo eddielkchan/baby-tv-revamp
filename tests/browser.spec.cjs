@@ -1,0 +1,20 @@
+const {test,expect}=require('@playwright/test');
+test('loads the catalog and creates a local PIN, even if Supabase is unreachable',async({page})=>{
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/*.supabase.co/**',route=>route.abort());
+  await page.route('**/youtube.com/iframe_api',route=>route.fulfill({body:'',contentType:'text/javascript'}));
+  await page.goto('/');
+  await expect(page.locator('#gearBtn')).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>typeof VIDEOS==='undefined'?0:VIDEOS.length)).toBe(1295);
+  await expect(page.locator('#pwOverlay')).toHaveClass(/show/);
+  await page.locator('#pwInput').fill('123456');
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('#pwOk').click();
+  await expect(page.locator('#pwOverlay')).not.toHaveClass(/show/);
+  await page.locator('#gearBtn').click();await page.locator('#pwInput').fill('123456');
+  await page.locator('#pwOk').click();await expect(page.locator('#setOverlay')).toHaveClass(/show/);
+  await page.locator('#exportBtn').click();
+  const code=await page.locator('#syncCode').inputValue();expect(code.startsWith('BTV2.')).toBeTruthy();
+  expect(JSON.parse(Buffer.from(code.slice(5),'base64').toString('utf8'))).not.toHaveProperty('pw');
+  expect(errors).toEqual([]);
+});
